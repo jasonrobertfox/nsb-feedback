@@ -1,0 +1,592 @@
+/*
+ * nsb-feedback's look: the NSB style guide v2 (paper, ink, rules, bengara; Inter, DM Mono), as the portal draws it.
+ * Every colour and face is a custom property an app may set on :root to make it its own:
+ *   --nsbf-paper --nsbf-sheet --nsbf-inset --nsbf-ink --nsbf-ink-2 --nsbf-ink-3 --nsbf-rule --nsbf-rule-strong
+ *   --nsbf-alert (the marks' bengara) --nsbf-sumi (a name's tag) --nsbf-dark-3 --nsbf-sans --nsbf-mono --nsbf-z
+ * The fonts are the app's to load; without them the faces fall back to the system's.
+ */
+
+.nsbf {
+  --_paper: var(--nsbf-paper, #f3f0e8);
+  --_sheet: var(--nsbf-sheet, #faf8f2);
+  --_inset: var(--nsbf-inset, #ece8de);
+  --_ink: var(--nsbf-ink, #20231f);
+  --_ink-2: var(--nsbf-ink-2, #5b6059);
+  --_ink-3: var(--nsbf-ink-3, #666961);
+  --_rule: var(--nsbf-rule, #d8d3c7);
+  --_rule-strong: var(--nsbf-rule-strong, #aaa69c);
+  --_alert: var(--nsbf-alert, #994f42);
+  --_sumi: var(--nsbf-sumi, #151815);
+  --_dark-3: var(--nsbf-dark-3, #878b84);
+  --_sans: var(--nsbf-sans, 'Inter', ui-sans-serif, system-ui, sans-serif);
+  --_mono: var(--nsbf-mono, 'DM Mono', ui-monospace, 'SFMono-Regular', monospace);
+  --_z: var(--nsbf-z, 60);
+  --_ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --_shadow: 0 24px 70px rgba(20, 22, 19, 0.18);
+  font-family: var(--_sans);
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--_ink);
+  -webkit-font-smoothing: antialiased;
+}
+.nsbf,
+.nsbf *,
+.nsbf *::before,
+.nsbf *::after {
+  box-sizing: border-box;
+}
+.nsbf[hidden] {
+  display: none !important;
+}
+/* A reset of its own, at no weight, so the app's styles never reach in and its classes below always win. */
+:where(.nsbf) :where(p, ul, ol, li, span) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+:where(.nsbf) :where(button, textarea, input) {
+  font: inherit;
+  color: inherit;
+  margin: 0;
+}
+:where(.nsbf) :where(button) {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-align: inherit;
+}
+:where(.nsbf) :where(button:disabled) {
+  cursor: not-allowed;
+}
+:where(.nsbf) :where(svg, img) {
+  display: block;
+}
+
+/* Words */
+.nsbf-label {
+  font-family: var(--_mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--_ink-2);
+}
+.nsbf-num {
+  font-family: var(--_mono);
+  font-variant-numeric: tabular-nums;
+}
+.nsbf-meta {
+  font-size: 0.8125rem;
+  color: var(--_ink-3);
+}
+.nsbf-link {
+  text-decoration: underline;
+  text-decoration-color: var(--_rule-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+  transition: text-decoration-color 120ms var(--_ease);
+}
+.nsbf-link:hover {
+  text-decoration-color: currentColor;
+}
+
+/* Buttons: the primary ink one, and the quiet link one */
+.nsbf-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  transition: color 140ms var(--_ease), background-color 140ms var(--_ease), border-color 140ms var(--_ease);
+}
+.nsbf-btn:disabled {
+  opacity: 0.4;
+}
+.nsbf-btn-primary {
+  min-height: 2.75rem;
+  border-radius: 3px;
+  background: var(--_ink);
+  color: var(--_paper);
+  padding: 0 1.25rem;
+}
+.nsbf-btn-primary:not(:disabled):hover {
+  background: #363b35;
+}
+.nsbf-btn-quiet {
+  min-height: 44px;
+  padding: 0;
+  color: var(--_ink-2);
+  text-decoration: underline;
+  text-decoration-color: var(--_rule-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+}
+.nsbf-btn-quiet:hover {
+  color: var(--_ink);
+  text-decoration-color: currentColor;
+}
+@media (min-width: 40rem) {
+  .nsbf-btn-primary {
+    min-height: 42px;
+  }
+}
+
+/* The button at the bottom right of every screen, and the word and arrow pointing at it */
+.nsbf-trigger {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: var(--_z);
+  min-height: 2.75rem;
+  margin-bottom: env(safe-area-inset-bottom);
+  padding: 0 1rem;
+  border: 1px solid var(--_rule-strong);
+  border-radius: 3px;
+  background: var(--_sheet);
+  color: var(--_ink-2);
+  box-shadow: 0 6px 18px rgba(20, 22, 19, 0.08);
+}
+.nsbf-trigger:hover {
+  color: var(--_ink);
+}
+.nsbf-trigger-pointed {
+  border-color: var(--_alert);
+  color: var(--_ink);
+  box-shadow:
+    0 0 0 2px var(--_paper),
+    0 0 0 4px var(--_alert),
+    0 6px 18px rgba(20, 22, 19, 0.08);
+}
+.nsbf-pointer {
+  pointer-events: none;
+  position: fixed;
+  right: 1rem;
+  bottom: 4.25rem;
+  z-index: var(--_z);
+  margin-bottom: env(safe-area-inset-bottom);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.nsbf-pointer-words {
+  font-family: var(--nsbf-display, 'Newsreader', ui-serif, Georgia, serif);
+  font-size: 1.125rem;
+  font-style: italic;
+  line-height: 1;
+}
+.nsbf-pointer-arrow {
+  margin: 0.25rem 1.5rem 0 0;
+}
+.nsbf-pointer-arrow path {
+  fill: none;
+  stroke: var(--_alert);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Picking on the page: the bar, the outlines, a name's tag */
+.nsbf-picking {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--_z) + 10);
+}
+.nsbf-pickbar {
+  pointer-events: auto;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 0.75rem 1rem max(1rem, env(safe-area-inset-bottom));
+  border-top: 2px solid var(--_alert);
+  background: var(--_sheet);
+  box-shadow: 0 -6px 18px rgba(20, 22, 19, 0.1);
+}
+.nsbf-pickbar-hint {
+  display: none;
+  color: var(--_ink-2);
+}
+.nsbf-pickbar-actions {
+  margin-top: 0.5rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.nsbf-pickbar-actions .nsbf-btn-primary {
+  border: 1px solid var(--_ink);
+  padding: 0 1rem;
+}
+.nsbf-pickbar-count {
+  display: none;
+  color: var(--_ink);
+}
+@media (min-width: 40rem) {
+  .nsbf-pickbar {
+    top: 0;
+    bottom: auto;
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    min-height: 3.5rem;
+    padding: 0.5rem 1.5rem;
+    border-top: 0;
+    border-bottom: 2px solid var(--_alert);
+    box-shadow: 0 6px 18px rgba(20, 22, 19, 0.1);
+  }
+  .nsbf-pickbar-words {
+    flex: 1;
+  }
+  .nsbf-pickbar-actions {
+    margin-top: 0;
+  }
+  .nsbf-pickbar-count {
+    display: inline;
+  }
+  .nsbf-pickbar-done-count {
+    display: none;
+  }
+}
+@media (min-width: 48rem) {
+  .nsbf-pickbar-hint {
+    display: inline;
+  }
+}
+.nsbf-outline {
+  position: absolute;
+  outline: 1.5px dashed var(--_alert);
+  background: rgba(153, 79, 66, 0.05);
+}
+.nsbf-outline-picked {
+  outline: 2px solid var(--_alert);
+  background: rgba(153, 79, 66, 0.08);
+}
+.nsbf-dot {
+  display: grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 9999px;
+  background: var(--_alert);
+  color: #fff;
+  font-size: 0.6875rem;
+  line-height: 1;
+}
+.nsbf-outline-dot {
+  position: absolute;
+  left: -0.625rem;
+  top: -0.625rem;
+}
+.nsbf-outline-name {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 6px);
+  max-width: min(32rem, 90vw);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-radius: 2px;
+  background: var(--_sumi);
+  color: var(--_paper);
+  padding: 0.375rem 0.5rem;
+  font-size: 0.75rem;
+  line-height: 1;
+}
+.nsbf-outline-what {
+  margin-left: 0.375rem;
+  color: var(--_dark-3);
+}
+
+/* The sheet: small (choosing, sent), and large (writing, the picture beside) */
+.nsbf-veil {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--_z) + 10);
+}
+.nsbf-veil-small {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(32, 35, 31, 0.25);
+}
+.nsbf-small {
+  width: 100%;
+  max-width: 36rem;
+  max-height: 92vh;
+  overflow-y: auto;
+  border-radius: 8px 8px 0 0;
+  background: var(--_sheet);
+  padding: 1.25rem 1.25rem 2rem;
+  box-shadow: var(--_shadow);
+}
+@media (min-width: 40rem) {
+  .nsbf-veil-small {
+    align-items: center;
+  }
+  .nsbf-small {
+    border-radius: 8px;
+  }
+}
+.nsbf-veil-large {
+  background: rgba(32, 35, 31, 0.45);
+  padding: 0.5rem;
+}
+@media (min-width: 40rem) {
+  .nsbf-veil-large {
+    padding: 1.5rem;
+  }
+}
+.nsbf-large {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--_sheet);
+  box-shadow: var(--_shadow);
+}
+.nsbf-large-picture {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  border-bottom: 1px solid var(--_rule);
+  background: var(--_inset);
+}
+.nsbf-large-column {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1rem 1.25rem 1.5rem;
+}
+@media (min-width: 64rem) {
+  .nsbf-large {
+    grid-template-columns: minmax(0, 1fr) 22rem;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .nsbf-large-picture {
+    border-bottom: 0;
+    border-right: 1px solid var(--_rule);
+  }
+}
+.nsbf-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  border-bottom: 1px solid var(--_rule);
+  background: var(--_sheet);
+  padding: 0.5rem 0.75rem;
+}
+.nsbf-tool {
+  min-height: 2.25rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--_rule-strong);
+  border-radius: 2px;
+  background: var(--_paper);
+  color: var(--_ink-2);
+  font-size: 0.8125rem;
+}
+.nsbf-tool:hover {
+  color: var(--_ink);
+}
+.nsbf-tool[aria-pressed='true'] {
+  border-color: var(--_ink);
+  background: var(--_ink);
+  color: var(--_paper);
+}
+.nsbf-tool:disabled {
+  opacity: 0.4;
+}
+.nsbf-picture-area {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  overflow: auto;
+  padding: 0.75rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nsbf-taking {
+    animation: nsbf-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+}
+@keyframes nsbf-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+.nsbf-head {
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.nsbf-note {
+  margin-bottom: 1rem;
+}
+.nsbf-about {
+  margin-bottom: 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: var(--_ink-2);
+}
+.nsbf-about-label {
+  color: var(--_ink);
+}
+.nsbf-words {
+  display: block;
+  width: 100%;
+  resize: vertical;
+  border: 1px solid var(--_rule-strong);
+  border-radius: 2px;
+  background: var(--_paper);
+  padding: 0.75rem;
+  outline: none;
+}
+.nsbf-words:focus,
+.nsbf-picked-comment:focus {
+  border-color: var(--_ink);
+}
+.nsbf-words::placeholder,
+.nsbf-picked-comment::placeholder {
+  color: var(--_ink-3);
+}
+.nsbf-include {
+  margin-top: 0.75rem;
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.5rem;
+}
+.nsbf-error {
+  margin-top: 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: var(--_alert);
+}
+.nsbf-actions {
+  margin-top: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+.nsbf-sent {
+  font-size: 1.125rem;
+  line-height: 1.75rem;
+}
+.nsbf-sent-done {
+  margin-top: 1.5rem;
+}
+.nsbf-choices {
+  border-top: 1px solid var(--_rule);
+  border-bottom: 1px solid var(--_rule);
+}
+.nsbf-choice {
+  display: block;
+  width: 100%;
+  padding: 1rem 0.25rem;
+  text-align: left;
+  transition: background-color 120ms;
+}
+.nsbf-choice + .nsbf-choice {
+  border-top: 1px solid var(--_rule);
+}
+.nsbf-choice:hover {
+  background: var(--_inset);
+}
+.nsbf-choice-words {
+  display: block;
+  font-size: 1.125rem;
+  line-height: 1.75rem;
+}
+.nsbf-choice-hint {
+  display: block;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: var(--_ink-3);
+}
+
+/* The picture, drawn on */
+.nsbf-annotator {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+.nsbf-annotator img {
+  max-width: 100%;
+  max-height: calc(100vh - 12rem);
+  user-select: none;
+}
+@media (min-width: 64rem) {
+  .nsbf-annotator img {
+    max-height: calc(100vh - 9rem);
+  }
+}
+.nsbf-annotator svg {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* What was picked, each with a comment of its own */
+.nsbf-picked {
+  margin-bottom: 1rem;
+}
+.nsbf-picked-head {
+  margin-bottom: 0.375rem;
+}
+.nsbf-picked-list {
+  border-top: 1px solid var(--_rule);
+  border-bottom: 1px solid var(--_rule);
+}
+.nsbf-picked-row {
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.625rem;
+  padding: 0.625rem 0;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+.nsbf-picked-row + .nsbf-picked-row {
+  border-top: 1px solid var(--_rule);
+}
+.nsbf-picked-name {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+.nsbf-picked-where {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--_ink-3);
+}
+.nsbf-picked-out {
+  min-height: 2.75rem;
+  margin: -0.75rem 0;
+  color: var(--_ink-2);
+}
+.nsbf-picked-comment {
+  grid-column: 2 / 4;
+  min-height: 2.75rem;
+  width: 100%;
+  resize: none;
+  field-sizing: content;
+  border: 1px solid var(--_rule-strong);
+  border-radius: 2px;
+  background: var(--_paper);
+  padding: 0.5rem 0.75rem;
+  font-size: 1rem;
+  line-height: 1.5;
+  outline: none;
+}
+.nsbf-pick-again {
+  margin-top: 0.5rem;
+  min-height: 2.75rem;
+  font-size: 0.875rem;
+  color: var(--_ink-2);
+}
