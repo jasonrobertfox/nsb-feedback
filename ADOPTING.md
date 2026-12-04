@@ -3,11 +3,13 @@
 ## Install it, pinned
 
 ```
-npm install github:jasonrobertfox/nsb-feedback#v0.1.0
+npm install nsb-feedback@https://github.com/jasonrobertfox/nsb-feedback/archive/refs/tags/v0.1.0.tar.gz
 ```
 
-The repository is public, so no token is needed anywhere `npm ci` runs (CI, Netlify, cloud sessions). The app stays
-on that tag until it names another; nothing changes for it before then.
+The tagged release's archive, not a `github:` address: npm writes a git address into the lockfile as SSH, which CI and
+Netlify cannot clone without a key, while the archive installs over plain HTTPS with its checksum in the lockfile. The
+repository is public, so no token is needed anywhere `npm ci` runs (CI, Netlify, cloud sessions). The app stays on that
+tag until it names another; nothing changes for it before then.
 
 ## The button, the picker and the sheet (React)
 
