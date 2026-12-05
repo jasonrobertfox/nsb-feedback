@@ -9,9 +9,9 @@ outlined and numbered, and Circle, Box, Arrow and Pen to mark anything more; and
 with the report as the page knew it: its words, the components that drew it, where it sits, the heading over it, its
 box, how it looks. Whoever fixes it goes straight to the code instead of reading a picture.
 
-Where a report goes is the app's to say: its own API, a folder on a dev server, a download, a queue. A server can file
-it as a GitHub issue with the package's issue writer and GitHub client, and a release can close the issues its commits
-name.
+Every report becomes a GitHub issue on the app's own repository: the provider posts it to `/api/feedback`, the
+package's door on the app's server files it with its picture and files, and the sheet names the issue. An app can still
+keep its reports its own way (`send`), and a release can close the issues its commits name.
 
 It started as the NSB Build Portal's own (design studies 05 and 55) and was taken out of it on 2026-12-04 so every app
 can use it (Jason: "ensure the architecture for this feadback engine can be mostly selfcontained and application
@@ -24,8 +24,8 @@ independant so that all of my software projects can use it").
 | `nsb-feedback` | The report's shape (`FeedbackReport`, `FeedbackPick`), reading a pick off the page, the marks, the picture of the screen, checking picks | Browser (the server part reuses the types and checks) |
 | `nsb-feedback/react` | `FeedbackProvider` (the button, the picker, the sheet), `useFeedback`, `useFeedbackAbout` | React 19 |
 | `nsb-feedback/style.css` | The look: NSB style guide v2, every colour and face a custom property | Load once |
-| `nsb-feedback/server` | `checkPicks`, `issueTitle`, `issueBody`, `gitHub` (make, change, read, comment on issues; keep a picture on a side branch) | Node 22+ |
-| `nsb-feedback/release` | `reportsIn`, `readLog`, `closeShipped`: a release closes the issues its commits name on a `Reports:` line, once each | Node 22+ |
+| `nsb-feedback/server` | `handleFeedback` (the door: a report filed as a GitHub issue, on web Request and Response), `nodeFeedback` (the same on Node or a Vite dev server), `feedbackOptionsFromEnv`, `standInGitHub`; underneath, `checkReport`, `checkPicks`, `issueTitle`, `issueBody`, `gitHub` | Node 22+, or any server with web Request and Response |
+| `nsb-feedback/release` | `reportsIn`, `readLog`, `closeShipped`: a release closes the issues its commits name on a `Reports:` line, once each; `commitsBetween` and `closeRelease` for a deploy job | Node 22+ |
 
 How to put it into an app: [ADOPTING.md](ADOPTING.md). What changed in each version: [CHANGELOG.md](CHANGELOG.md).
 

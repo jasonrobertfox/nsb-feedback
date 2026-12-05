@@ -57,4 +57,20 @@ export declare function gitHub(o: GitHubOptions): {
         createdAt: Date;
         jpeg: Uint8Array;
     }): Promise<string>;
+    /**
+     * Any file kept on a branch (a report's attachments beside its picture), the branch made if missing; one already
+     * there is left as it was. Its address on GitHub, to link.
+     */
+    putFile(p: {
+        branch: string;
+        path: string;
+        content: string | Uint8Array;
+        message: string;
+    }): Promise<string>;
+    /** A label made on the repository if it is not there (a 422 is one made a moment ago). */
+    ensureLabel(l: {
+        name: string;
+        color: string;
+        description?: string;
+    }): Promise<void>;
 };

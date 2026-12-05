@@ -3,7 +3,8 @@ import { captureScreen } from '../core/capture.ts';
 import { markFrom, markLines, worthKeeping, type Mark, type MarkTool, type Pt } from '../core/marks.ts';
 import { outlineIn, pickName, windowNow, type PickAt, type WindowNow } from '../core/pick.ts';
 import { BENGARA, burnIn, dotRadius, type Box } from '../core/picture.ts';
-import type { FeedbackAbout, FeedbackAttachment, FeedbackReport, IssueType } from '../core/report.ts';
+import type { FeedbackAbout, FeedbackAttachment, FeedbackReport, FeedbackSent, IssueType } from '../core/report.ts';
+import { deliverReport } from '../core/send.ts';
 import { FeedbackContext } from './context.ts';
 import { FeedbackPicker, type Picked } from './Picker.tsx';
 import { DEFAULT_WORDS, type FeedbackWords } from './words.ts';
@@ -13,14 +14,29 @@ import { DEFAULT_WORDS, type FeedbackWords } from './words.ts';
  * architecture for this feadback engine can be mostly selfcontained and application independant so that all of my
  * software projects can use it"). Pressing the button first lets the reporter pick the parts of the page the report
  * is about, on the page itself, or Skip; then the sheet: what was picked, each with a comment of its own, a picture of
- * the window with each pick outlined and numbered, Circle, Box, Arrow and Pen for anything more, and their words. The
- * app decides where it goes (`send`). The layer sits above everything else in the app, so a page that broke can still
- * be reported.
+ * the window with each pick outlined and numbered, Circle, Box, Arrow and Pen for anything more, and their words. A
+ * report is filed as a GitHub issue through the app's endpoint (`handleFeedback` on its server; Jason, 2026-12-05:
+ * "make it part of the feedback package so every app gets it"), or goes wherever the app's own `send` puts it. The layer
+ * sits above everything else in the app, so a page that broke can still be reported.
  */
 export interface FeedbackProviderProps {
   children?: ReactNode;
-  /** Where a report goes: the app's API, a folder, a download, a queue. A refusal throws, its message shown on the sheet. */
-  send: (report: FeedbackReport) => Promise<void>;
+  /**
+   * Where a report goes, if the app keeps reports its own way: its API, a folder, a download, a queue. A refusal throws,
+   * its message shown on the sheet. Without it, every report is posted to `endpoint` to be filed as a GitHub issue.
+   */
+  send?: (report: FeedbackReport) => Promise<void>;
+  /** Where reports are posted to be filed: `/api/feedback` unless given. */
+  endpoint?: string;
+  /** Headers the app adds to that post (a dev server's write token). */
+  headers?: () => Record<string, string>;
+  /**
+   * A report that could not be filed and that the server kept nowhere, with why: the app keeps it (a queue to download)
+   * and answers where, in words the sheet shows after why. Without it the sheet shows why and the report waits there.
+   */
+  onUnsent?: (report: FeedbackReport, why: string) => string | void | Promise<string | void>;
+  /** Told once a report has gone, and what became of it (undefined after the app's own send). */
+  onSent?: (report: FeedbackReport, sent: FeedbackSent | undefined) => void;
   /** Whether the button shows (the portal: only to someone signed in). */
   show?: boolean;
   words?: Partial<FeedbackWords>;
@@ -162,7 +178,7 @@ function FeedbackSheet({
   const [marks, setMarks] = useState<Mark[]>([]);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [sent, setSent] = useState<FeedbackReport | null>(null);
+  const [sent, setSent] = useState<{ report: FeedbackReport; filed: FeedbackSent | undefined } | null>(null);
 
   const heading = !issueType ? 'What is it?' : issueType === 'feature' ? words.feature : words.bug;
 
@@ -196,8 +212,9 @@ function FeedbackSheet({
         annotated: includeShot && (marks.length > 0 || outlined),
         attachments: (await props.attachments?.()) ?? [],
       };
-      await props.send(report);
-      setSent(report);
+      const filed = await deliverReport(report, { send: props.send, endpoint: props.endpoint, headers: props.headers, onUnsent: props.onUnsent });
+      setSent({ report, filed });
+      props.onSent?.(report, filed);
     } catch (e) {
       setError(props.errorWords ? props.errorWords(e) : e instanceof Error ? e.message : String(e));
     } finally {
@@ -292,7 +309,7 @@ function FeedbackSheet({
     <div data-feedback-ui hidden={hidden} className="nsbf nsbf-veil nsbf-veil-small" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label="Feedback" className="nsbf-small" onClick={(e) => e.stopPropagation()}>
         <div className="nsbf-head">
-          <span className="nsbf-label">{sent ? 'Sent' : heading}</span>
+          <span className="nsbf-label">{sent ? (sent.filed?.notFiled ? 'Not filed' : 'Sent') : heading}</span>
           <button type="button" className="nsbf-btn nsbf-btn-quiet" onClick={onClose}>
             Close
           </button>
@@ -300,7 +317,7 @@ function FeedbackSheet({
         {note}
         {sent ? (
           <div>
-            <p className="nsbf-sent">{words.sent(sent)}</p>
+            <p className="nsbf-sent">{words.sent(sent.report, sent.filed)}</p>
             <div className="nsbf-sent-done">
               <button type="button" className="nsbf-btn nsbf-btn-primary" onClick={onClose}>
                 Done

@@ -3,3 +3,6 @@ export * from '../core/report.ts';
 export * from '../core/check.ts';
 export * from './issue.ts';
 export * from './github.ts';
+export * from './handler.ts';
+export * from './node.ts';
+export * from './standIn.ts';

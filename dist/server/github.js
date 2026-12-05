@@ -93,5 +93,25 @@ export function gitHub(o) {
                 throw new GitHubError(`Screenshot upload failed: HTTP ${res.status}`, res.status);
             return `https://github.com/${o.repo}/blob/${p.branch}/${path}?raw=true`;
         },
+        /**
+         * Any file kept on a branch (a report's attachments beside its picture), the branch made if missing; one already
+         * there is left as it was. Its address on GitHub, to link.
+         */
+        async putFile(p) {
+            await ensureBranch(p.branch);
+            const content = Buffer.from(typeof p.content === 'string' ? Buffer.from(p.content, 'utf-8') : p.content).toString('base64');
+            const res = await repo(`/contents/${p.path}`, { method: 'PUT', body: JSON.stringify({ message: p.message, content, branch: p.branch }) });
+            if (!res.ok && res.status !== 422)
+                throw new GitHubError(`Could not keep ${p.path.split('/').pop()}: HTTP ${res.status}`, res.status);
+            return `https://github.com/${o.repo}/blob/${p.branch}/${p.path}`;
+        },
+        /** A label made on the repository if it is not there (a 422 is one made a moment ago). */
+        async ensureLabel(l) {
+            if ((await repo(`/labels/${encodeURIComponent(l.name)}`)).ok)
+                return;
+            const res = await repo('/labels', { method: 'POST', body: JSON.stringify(l) });
+            if (!res.ok && res.status !== 422)
+                throw await refused(res, `The label ${l.name}`);
+        },
     };
 }

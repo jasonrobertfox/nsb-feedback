@@ -38,6 +38,8 @@ describe('picks a server receives', () => {
     expect(refused([{ ...one, words: 'x'.repeat(301) }])).toMatch(/words is longer/);
     expect(refused([{ ...one, comment: 'x'.repeat(2001) }])).toMatch(/comment is longer/);
     expect(refused([{ ...one, drawnBy: Array.from({ length: 13 }, () => 'Test') }])).toMatch(/at most 12 components/);
+    // Missing altogether is missing, not too many.
+    expect(refused([{ ...one, drawnBy: undefined }])).toBe('A pick must name the components that drew it, as a list.');
     expect(refused([{ ...one, box: { x: 'a', y: 0, w: 1, h: 1 } }])).toMatch(/box x/);
     expect(refused([{ ...one, detail: [1] }])).toMatch(/plain JSON/);
     expect(refused('Test')).toMatch(/must be a list/);

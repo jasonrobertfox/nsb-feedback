@@ -30,7 +30,8 @@ function numbers<K extends string>(v: unknown, keys: readonly K[], what: string)
 /** One pick, checked; a FeedbackInputError says what was wrong. */
 export function checkPick(v: unknown): FeedbackPick {
   if (!isObject(v)) throw new FeedbackInputError('A pick must be a part of a page.');
-  if (!Array.isArray(v.drawnBy) || v.drawnBy.length > LIMITS.drawnBy) throw new FeedbackInputError(`A pick names at most ${LIMITS.drawnBy} components.`);
+  if (!Array.isArray(v.drawnBy)) throw new FeedbackInputError('A pick must name the components that drew it, as a list.');
+  if (v.drawnBy.length > LIMITS.drawnBy) throw new FeedbackInputError(`A pick names at most ${LIMITS.drawnBy} components.`);
   const pick: FeedbackPick = {
     words: text(v.words, LIMITS.words, 'words'),
     what: text(v.what, LIMITS.what, 'kind'),

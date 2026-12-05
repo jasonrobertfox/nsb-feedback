@@ -5,3 +5,4 @@ export * from './pick.ts';
 export * from './check.ts';
 export { captureScreen, letGrow, type Frozen } from './capture.ts';
 export { burnIn, BENGARA, dotRadius, type Box } from './picture.ts';
+export { DEFAULT_ENDPOINT, deliverReport, postReport, type DeliverOptions, type PostOptions } from './send.ts';

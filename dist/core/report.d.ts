@@ -46,6 +46,23 @@ export interface FeedbackAttachment {
     name: string;
     type: 'json' | 'text';
     content: string;
+    /**
+     * Filed as a GitHub issue, every attachment is kept as a file beside the picture and linked from the issue; one marked
+     * `inBody` (short text: the console's last errors) is shown in the issue's body as well.
+     */
+    inBody?: boolean;
+}
+/** What became of a report the provider sent to be filed (its `sent` words read it). */
+export interface FeedbackSent {
+    /** The GitHub issue it was filed as. */
+    issue?: {
+        number: number;
+        url: string | null;
+    };
+    /** Why it was not filed, when it was not. */
+    notFiled?: string;
+    /** Where it is kept besides, or instead, in words: the server's ("Its folder on the dev server: …") or the app's onUnsent. */
+    kept?: string;
 }
 /** What the report is about when the screen pinned a record to it ("Ask about this" on a row). */
 export interface FeedbackAbout {

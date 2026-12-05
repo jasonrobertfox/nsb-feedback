@@ -28,7 +28,9 @@ function numbers(v, keys, what) {
 export function checkPick(v) {
     if (!isObject(v))
         throw new FeedbackInputError('A pick must be a part of a page.');
-    if (!Array.isArray(v.drawnBy) || v.drawnBy.length > LIMITS.drawnBy)
+    if (!Array.isArray(v.drawnBy))
+        throw new FeedbackInputError('A pick must name the components that drew it, as a list.');
+    if (v.drawnBy.length > LIMITS.drawnBy)
         throw new FeedbackInputError(`A pick names at most ${LIMITS.drawnBy} components.`);
     const pick = {
         words: text(v.words, LIMITS.words, 'words'),

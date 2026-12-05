@@ -1,6 +1,6 @@
 {
   "name": "nsb-feedback",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Bug reports and feature requests from any screen of a web app: pick the parts of the page, mark a picture of it, and file it where the app keeps its reports, a GitHub issue among them.",
   "license": "UNLICENSED",
   "type": "module",
