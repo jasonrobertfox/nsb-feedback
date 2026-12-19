@@ -1,5 +1,22 @@
 # Changes
 
+## 0.3.0 (2026-12-19)
+
+The sheet asks one thing, the issue or idea (Jason, 2026-12-18: "i only ever use bug and its too confusing to have bug
+or feature ... and then you can optionally add comments to the things you selected").
+
+- No Bug or Feature step and no Back: after picking, or Skip, the sheet opens on **What's the issue or idea?**, that
+  field first and the only one Send waits on; under it the parts picked, numbered, each with a comment of its own if
+  the reporter writes one ("A comment on this one, if you like").
+- A report has no kind: `IssueType` and `report.issueType` are gone, and every issue is labelled `feedback` and `bug`
+  (`ISSUE_LABELS`). A kind an older client still sends is let go; its report is filed the same way.
+- Words: `heading` and `placeholder` are new; `bug`, `feature`, `bugHint` and `featureHint` are gone, so an app still
+  passing them gets a type error to remove them. `sentWords` names no kind ("Filed on GitHub as issue #3.").
+- `open({ about })`: `issueType` is gone from it.
+- `WritingColumn` and `canSend` are exported, for an app's help to show the sheet's column itself.
+- On a phone the picture keeps its share of the sheet on top (at least 9rem, 38%) and the words scroll under it, where
+  a long column used to squeeze the picture out.
+
 ## 0.2.0 (2026-12-05)
 
 Every report a GitHub issue on the app's own repository (Jason, 2026-12-05: "The feed back engine should always be
