@@ -1,11 +1,12 @@
 # nsb-feedback
 
-Bug reports and feature requests from any screen of a web app, the way Never Stop Building's apps take them.
+Reports from any screen of a web app, an issue or an idea alike, the way Never Stop Building's apps take them.
 
-Pressing **Feedback** first lets the reporter pick the parts of the page the report is about, on the page itself:
-moving over the page outlines each part with its name, a click picks it, numbered, and nothing under a click is
-pressed. Then the sheet: what was picked, each with a comment of its own; a picture of the window with each pick
-outlined and numbered, and Circle, Box, Arrow and Pen to mark anything more; and the reporter's words. Each pick goes
+Pressing **Feedback** first opens a bar of tools over the page as it is, Select first: moving over the page outlines
+each part with its name, a click picks it, numbered, and nothing under a click is pressed; Circle, Box, Arrow and Pen
+draw on the page itself. Then the sheet asks one thing, the issue or idea, the only field it waits on; under it what
+was picked, each with a comment of its own if the reporter writes one; beside it the picture of the window as picked
+and drawn on. Each pick goes
 with the report as the page knew it: its words, the components that drew it, where it sits, the heading over it, its
 box, how it looks. Whoever fixes it goes straight to the code instead of reading a picture.
 

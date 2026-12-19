@@ -38,7 +38,7 @@ What the provider takes, all optional:
 | `onUnsent(report, why)` | A report that could not be filed and that the server kept nowhere: the app keeps it (a queue to download) and returns where, in words, for the sheet. Without it the sheet shows why and keeps the report to send again. |
 | `onSent(report, sent)` | Told once a report has gone: `sent` is `{ issue }`, or `{ notFiled, kept }`. A count of reports waiting refreshes here. |
 | `show` | Whether the button shows (the portal: only to someone signed in). |
-| `words` | Any of the button's and the sheet's words (`trigger`, `pointer`, `bug`, `feature`, `bugHint`, `featureHint`, `sent(report, sent)`). Plain words, never "said"/"to say". |
+| `words` | Any of the button's and the sheet's words (`trigger`, `pointer`, `heading`, `placeholder`, `sent(report, sent)`). Plain words, never "said"/"to say". |
 | `where()` | Plain JSON about the screen as the report is sent: the route, the open design, the lesson and step. Goes in `report.where`, and in the issue as JSON. |
 | `attachments()` | Text or JSON sent beside the picture, each `{ name, type: 'json' \| 'text', content, inBody? }` (`project.json`, the console's last lines). May be async. Filed, each is a file on the side branch linked from the issue; `inBody: true` shows short text in the issue too. Names are file names (letters, digits, `.`, `-`, `_`), at most 12. |
 | `pickAt(el, point)` | What the app says of a point picked where the page cannot: a WebGL canvas has no element under the pointer but itself, so a three.js scene answers with the member or joint there: `{ words, what, box, detail }` over what the canvas element gives. Return null to leave the element's own. |
@@ -46,7 +46,7 @@ What the provider takes, all optional:
 | `build` | The build the app runs, sent in `report.context`. |
 | `errorWords(e)` | A refusal in the app's own words. |
 
-`useFeedback()` gives `open({ issueType, about })` (a "Report a bug" link elsewhere opens the picker already on a bug),
+`useFeedback()` gives `open({ about })` (a "Report something" link elsewhere opens the picker),
 `about`/`setAbout`, and `how`/`showHow` (while the app shows how to report, the button is pointed at).
 `useFeedbackAbout({ type, id, label })` pins what a screen is about; it goes in `report.about`.
 
@@ -145,13 +145,13 @@ server.middlewares.use('/api/feedback', nodeFeedback(feedbackOptionsFromEnv(env,
 | Not `content-type: application/json` | 415 |
 | From a page of another site, or with no `Origin` | 403. The request's own origin is allowed, and `origins` (Netlify's `URL`, `DEPLOY_PRIME_URL` and `DEPLOY_URL`, and `FEEDBACK_ORIGINS`, comma separated) |
 | Larger than `maxBytes` (5 MB) by its length or as read | 413, with its size in words; the body is never read past the limit |
-| A report that does not check (no words, not a bug or a feature request, a pick that is not a part of a page, a picture that is not a JPEG, an attachment with a name that is not a file name) | 400, what was wrong in words |
+| A report that does not check (no words, a pick that is not a part of a page, a picture that is not a JPEG, an attachment with a name that is not a file name) | 400, what was wrong in words |
 | `hourlyCap` (60) reports already filed in the last hour, counted on GitHub | 429 |
 | No token or no repository | 503, which of them is missing |
 | GitHub refuses or does not answer | 502, GitHub's own words |
 | Filed | 200 `{ ok: true, issue: { number, url } }` |
 
-Filed, the issue is titled by the report's first line and labelled `feedback` and `bug` or `feature` (the labels are
+Filed, the issue is titled by the report's first line and labelled `feedback` and `bug`: a report has no kind (the labels are
 made on the repository the first time). Its body: the reporter's words fenced as data; a table of the build, screen,
 window, browser and what it is about, then the app's own `facts(report)`; the picks as a table; `where` as JSON; any
 `inBody` attachment; the picture; and a link to each attachment, kept beside the picture on the `feedback-assets` branch
@@ -185,8 +185,8 @@ const gh = gitHub({ token: process.env.GITHUB_TOKEN!, repo: 'owner/name' });
 const picture = report.screenshot ? await gh.putPicture({ branch: 'feedback-assets', id, createdAt: new Date(), jpeg }) : null;
 const issue = await gh.createIssue({
   title: issueTitle(report.body),
-  body: issueBody({ body: report.body, facts: [['Type', report.issueType], ['Screen', report.screen]], picks: report.picks, where: report.where, attachments: report.attachments, screenshotUrl: picture, annotated: report.annotated }),
-  labels: ['feedback', report.issueType],
+  body: issueBody({ body: report.body, facts: [['Screen', report.screen]], picks: report.picks, where: report.where, attachments: report.attachments, screenshotUrl: picture, annotated: report.annotated }),
+  labels: ['feedback', 'bug'],
 });
 ```
 

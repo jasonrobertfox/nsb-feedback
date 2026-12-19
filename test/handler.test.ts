@@ -39,7 +39,6 @@ const SITE = 'https://test-app.example.org';
 
 function report(over: Partial<FeedbackReport> = {}): FeedbackReport {
   return {
-    issueType: 'bug',
     body: 'Test: the slope does not update\nTyped 30 and the roof stayed flat.',
     about: null,
     screen: '/#/learn/hip-roof',
@@ -60,11 +59,14 @@ const opts = (gh: ReturnType<typeof standInGitHub>, over: Partial<FeedbackServer
 const now = new Date('2026-12-05T10:15:00.000Z');
 
 describe('the issue a report becomes', () => {
-  it('is titled by the first line, labelled feedback and its kind', () => {
+  it('is titled by the first line, labelled feedback and bug: a report has no kind', () => {
     const i = issueFor(checkReport(report()));
     expect(i.title).toBe('Test: the slope does not update');
     expect(i.labels).toEqual(['feedback', 'bug']);
-    expect(issueFor(checkReport(report({ issueType: 'feature' }))).labels).toEqual(['feedback', 'feature']);
+    // An older client still sending a kind is filed the same way.
+    const old = checkReport({ ...report(), issueType: 'feature' });
+    expect(old).not.toHaveProperty('issueType');
+    expect(issueFor(old).labels).toEqual(['feedback', 'bug']);
   });
 
   it('carries the facts, the picks, where, the short text attachments, the picture and links to the files', () => {
@@ -74,7 +76,8 @@ describe('the issue a report becomes', () => {
       facts: [['Version', '0.51.0']],
     });
     expect(body).toContain('```text\nTest: the slope does not update\nTyped 30 and the roof stayed flat.\n```');
-    for (const row of ['| Type | Bug |', '| Build | 0.51.0 (abc1234) |', '| Screen | /#/learn/hip-roof |', '| Viewport | 1440x900 |', '| User agent | Mozilla/5.0 Test |', '| About | Test joint (joint, kama-tsugi) |', '| Version | 0.51.0 |']) {
+    expect(body).not.toContain('| Type |');
+    for (const row of ['| Build | 0.51.0 (abc1234) |', '| Screen | /#/learn/hip-roof |', '| Viewport | 1440x900 |', '| User agent | Mozilla/5.0 Test |', '| About | Test joint (joint, kama-tsugi) |', '| Version | 0.51.0 |']) {
       expect(body).toContain(row);
     }
     expect(body).toContain('| 1 | Slope | Test: the figure does not change when typed in. | input | NumberInput › RoofPanel | Roof |');
@@ -96,8 +99,7 @@ describe('a report checked as it arrives', () => {
 
   it('refuses in words', () => {
     expect(() => checkReport(null)).toThrow('The request carries no report.');
-    expect(() => checkReport(report({ body: '  ' }))).toThrow(/no words/);
-    expect(() => checkReport(report({ issueType: 'question' as never }))).toThrow('A report is a bug or a feature request.');
+    expect(() => checkReport(report({ body: '  ' }))).toThrow('The report has no words: the issue or idea.');
     expect(() => checkReport(report({ picks: 'all' as never }))).toThrow('Picks must be a list.');
     expect(() => checkReport(report({ screenshot: 'data:text/html;base64,PGgxPg==' }))).toThrow('The picture must be a JPEG.');
     expect(() => checkReport(report({ attachments: [{ name: '../x', type: 'json', content: '{}' }] }))).toThrow(/attachment's name/);
@@ -233,13 +235,13 @@ describe('the door, handleFeedback(request)', () => {
       opts(gh, {
         allow: (req) => (req.headers.get('x-token') === 'yes' ? null : 'Reload the page.'),
         kept: (r, filed) => {
-          seen.push(`${r.issueType}:${filed.ok ? filed.issue.number : 'no'}`);
+          seen.push(`${r.body.split('\n')[0]}:${filed.ok ? filed.issue.number : 'no'}`);
           return { kept: 'Saved in its own folder.', folder: 'f' };
         },
       });
     expect(await read(await handleFeedback(post(ok), o(standInGitHub())))).toEqual({ status: 403, body: { ok: false, message: 'Reload the page.' } });
     expect(await read(await handleFeedback(post(ok, { 'x-token': 'yes' }), o(standInGitHub())))).toMatchObject({ status: 200, body: { ok: true, issue: { number: 1 }, kept: 'Saved in its own folder.', folder: 'f' } });
     expect(await read(await handleFeedback(post(ok, { 'x-token': 'yes' }), o(standInGitHub(true))))).toMatchObject({ status: 502, body: { ok: false, kept: 'Saved in its own folder.' } });
-    expect(seen).toEqual(['bug:1', 'bug:no']);
+    expect(seen).toEqual(['Test: the slope does not update:1', 'Test: the slope does not update:no']);
   });
 });

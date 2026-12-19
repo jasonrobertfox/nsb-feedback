@@ -39,3 +39,17 @@ export declare function markFrom(tool: Exclude<MarkTool, 'pen'>, a: Pt, b: Pt): 
 export declare function worthKeeping(m: Mark): boolean;
 /** The lines a mark is drawn with, in a picture `sx` wide and `sy` tall. */
 export declare function markLines(m: Mark, sx: number, sy: number): [number, number][][];
+/** The window a picture was taken of: its size and where the page was scrolled (core pick's WindowNow). */
+type WindowAt = {
+    w: number;
+    h: number;
+    scrollX: number;
+    scrollY: number;
+};
+/**
+ * A mark drawn on the page itself (in the first bar's tools, Jason, 2026-12-18), kept in the page's own pixels so it
+ * stays on what it was drawn over as the page scrolls, placed in 0..1 of a window at its scroll: the picture taken at
+ * Done, or the window as it is now to draw it there.
+ */
+export declare function markInWindow(m: Mark, at: WindowAt): Mark;
+export {};

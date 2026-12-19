@@ -1,5 +1,5 @@
 import { checkPicks, FeedbackInputError } from '../core/check.ts';
-import type { FeedbackAbout, FeedbackAttachment, FeedbackReport, IssueType } from '../core/report.ts';
+import type { FeedbackAbout, FeedbackAttachment, FeedbackReport } from '../core/report.ts';
 import { GitHubError, gitHub } from './github.ts';
 import { issueBody, issueTitle } from './issue.ts';
 import { standInGitHub } from './standIn.ts';
@@ -37,8 +37,10 @@ const MAX_ATTACHMENT_CHARS = 2_000_000;
 export const LABELS: Record<string, { color: string; description: string }> = {
   feedback: { color: '5b6059', description: 'Filed from the app’s feedback button' },
   bug: { color: 'd73a4a', description: 'Something is not working right' },
-  feature: { color: '0e8a16', description: 'Something the app should do' },
 };
+
+/** Every report filed is feedback and a bug: a report has no kind. */
+export const ISSUE_LABELS = ['feedback', 'bug'] as const;
 
 /** What filing came to: the issue, or why not and the status a server answers with. */
 export type FileResult = { ok: true; issue: { number: number; url: string | null } } | { ok: false; status: number; message: string };
@@ -72,9 +74,6 @@ export interface FeedbackServerOptions {
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 const MB = (n: number) => `${(n / (1024 * 1024)).toFixed(1)} MB`;
-
-/** Words for what a report is. */
-export const typeWords = (t: IssueType) => (t === 'feature' ? 'Feature request' : 'Bug');
 
 function words(v: unknown, max: number, what: string): string {
   if (v === undefined || v === null) return '';
@@ -111,22 +110,19 @@ function checkAttachments(v: unknown): FeedbackAttachment[] {
 }
 
 /**
- * A report as it arrives, checked before anything is kept of it: its words there, a bug or a feature request, the picks
+ * A report as it arrives, checked before anything is kept of it: its words there (a kind an older client sends is let go), the picks
  * as checkPicks reads them, a picture that is a JPEG, attachments with file names. A FeedbackInputError says what was
  * wrong, in words.
  */
 export function checkReport(raw: unknown): FeedbackReport {
   if (!isObject(raw)) throw new FeedbackInputError('The request carries no report.');
   const body = words(raw.body, 20_000, 'words').trim();
-  if (!body) throw new FeedbackInputError('The report has no words: what went wrong, or what the app should do.');
-  const t = raw.issueType ?? 'bug';
-  if (t !== 'bug' && t !== 'feature') throw new FeedbackInputError('A report is a bug or a feature request.');
+  if (!body) throw new FeedbackInputError('The report has no words: the issue or idea.');
   const context = isObject(raw.context) ? raw.context : {};
   if (raw.where !== undefined && raw.where !== null && !isObject(raw.where)) throw new FeedbackInputError('Where the report was made must be plain JSON.');
   const s = raw.screenshot;
   if (s !== undefined && s !== null && (typeof s !== 'string' || !JPEG.test(s))) throw new FeedbackInputError('The picture must be a JPEG.');
   return {
-    issueType: t,
     body,
     about: checkAbout(raw.about),
     screen: words(raw.screen, 2000, 'screen'),
@@ -191,7 +187,6 @@ export function issueFor(
   kept: { screenshotUrl?: string | null; files?: KeptFile[]; facts?: [string, unknown][]; branch?: string } = {},
 ): { title: string; body: string; labels: string[] } {
   const facts: [string, unknown][] = [
-    ['Type', typeWords(r.issueType)],
     ['Build', r.context.build],
     ['Screen', r.screen],
     ['Viewport', r.context.viewport],
@@ -213,7 +208,7 @@ export function issueFor(
       annotated: r.annotated,
       link,
     }),
-    labels: ['feedback', r.issueType],
+    labels: [...ISSUE_LABELS],
   };
 }
 
@@ -260,7 +255,7 @@ async function fileChecked(r: FeedbackReport, o: FeedbackServerOptions, now: Dat
 
     const made = labelsMade.get(o) ?? new Set<string>();
     labelsMade.set(o, made);
-    for (const name of ['feedback', r.issueType]) {
+    for (const name of ISSUE_LABELS) {
       if (made.has(`${repo}#${name}`)) continue;
       await gh.ensureLabel({ name, ...(LABELS[name] ?? { color: 'ededed', description: '' }) });
       made.add(`${repo}#${name}`);
@@ -286,7 +281,7 @@ async function fileChecked(r: FeedbackReport, o: FeedbackServerOptions, now: Dat
 /**
  * A report, checked, filed as an issue: the picture and every attachment on the side branch
  * (feedback/<year>/<month>/<id>.jpg and feedback/<year>/<month>/<id>/<name>), then the issue linking them, labelled
- * feedback and bug or feature. Never throws: a refusal comes back in words, with the status to answer.
+ * feedback and bug. Never throws: a refusal comes back in words, with the status to answer.
  */
 export async function fileFeedback(raw: unknown, o: FeedbackServerOptions, at: { now?: Date } = {}): Promise<FileResult> {
   let r: FeedbackReport;

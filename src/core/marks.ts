@@ -65,3 +65,20 @@ export function markLines(m: Mark, sx: number, sy: number): [number, number][][]
   }
   return [m.points.map(([x, y]): [number, number] => [x * sx, y * sy])];
 }
+
+/** The window a picture was taken of: its size and where the page was scrolled (core pick's WindowNow). */
+type WindowAt = { w: number; h: number; scrollX: number; scrollY: number };
+
+/**
+ * A mark drawn on the page itself (in the first bar's tools, Jason, 2026-12-18), kept in the page's own pixels so it
+ * stays on what it was drawn over as the page scrolls, placed in 0..1 of a window at its scroll: the picture taken at
+ * Done, or the window as it is now to draw it there.
+ */
+export function markInWindow(m: Mark, at: WindowAt): Mark {
+  const x = (v: number) => (v - at.scrollX) / at.w;
+  const y = (v: number) => (v - at.scrollY) / at.h;
+  if (m.kind === 'circle') return { kind: 'circle', x: x(m.x), y: y(m.y), rx: m.rx / at.w, ry: m.ry / at.h };
+  if (m.kind === 'box') return { kind: 'box', x: x(m.x), y: y(m.y), w: m.w / at.w, h: m.h / at.h };
+  if (m.kind === 'arrow') return { kind: 'arrow', x1: x(m.x1), y1: y(m.y1), x2: x(m.x2), y2: y(m.y2) };
+  return { kind: 'pen', points: m.points.map(([px, py]): [number, number] => [x(px), y(py)]) };
+}

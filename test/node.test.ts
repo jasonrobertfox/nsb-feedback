@@ -8,7 +8,6 @@ import { standInGitHub } from '../src/server/standIn.ts';
 /** The same door on a Node server or a Vite dev server's middleware (connect's req, res, next). */
 
 const report: FeedbackReport = {
-  issueType: 'feature',
   body: 'Test: show the slope in degrees',
   about: null,
   screen: '/',
@@ -42,7 +41,7 @@ describe('the door on a Node server', () => {
     const res = await fetch(`${base}/api/feedback`, { method: 'POST', headers: { 'content-type': 'application/json', origin: base }, body: JSON.stringify(report) });
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true, issue: { number: 1, url: 'https://github.com/owner/test-app/issues/1' } });
-    expect(gh.issues[0]!.labels).toEqual(['feedback', 'feature']);
+    expect(gh.issues[0]!.labels).toEqual(['feedback', 'bug']);
   });
 
   it('refuses another origin and a body past the limit, reading no more than it must', async () => {
