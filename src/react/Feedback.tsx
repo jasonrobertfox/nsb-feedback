@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { captureScreen } from '../core/capture.ts';
-import { markFrom, markLines, worthKeeping, type Mark, type MarkTool, type Pt } from '../core/marks.ts';
+import { markInWindow, markLines, type Mark } from '../core/marks.ts';
 import { outlineIn, windowNow, type PickAt, type WindowNow } from '../core/pick.ts';
 import { BENGARA, burnIn, dotRadius, type Box } from '../core/picture.ts';
 import type { FeedbackAbout, FeedbackAttachment, FeedbackReport, FeedbackSent } from '../core/report.ts';
@@ -16,9 +16,8 @@ import { canSend, reportFrom, WritingColumn } from './Writing.tsx';
  * software projects can use it"). Pressing the button first lets the reporter pick the parts of the page the report
  * is about, on the page itself, or Skip; then the sheet, which asks one thing, the issue or idea (Jason, 2026-12-18:
  * "Just go right to what's the issue, or what's your idea"), then lists what was picked, each with a comment of its own
- * if the reporter writes one, beside a picture of the window with each pick outlined and numbered, Circle, Box, Arrow
- * and Pen for anything more. A
- * report is filed as a GitHub issue through the app's endpoint (`handleFeedback` on its server; Jason, 2026-12-05:
+ * if the reporter writes one, beside a picture of the window with each pick outlined and numbered and the marks drawn on
+ * the page (the first bar's Circle, Box, Arrow and Pen) burnt in where they were. A report is filed as a GitHub issue through the app's endpoint (`handleFeedback` on its server; Jason, 2026-12-05:
  * "make it part of the feedback package so every app gets it"), or goes wherever the app's own `send` puts it. The layer
  * sits above everything else in the app, so a page that broke can still be reported.
  */
@@ -61,9 +60,11 @@ interface OpenState {
   about: FeedbackAbout | null;
   /** Picking the parts of the page it is about: the sheet waits, hidden, until Done or Skip. */
   picking: boolean;
-  /** Picking again from the sheet (Pick another): Done goes back to it, picked or not, and nothing leaves the report. */
+  /** Picking again from the sheet (Pick or draw more): Done goes back to it, picked or not, and nothing leaves the report. */
   again: boolean;
   picks: Picked[];
+  /** The marks drawn on the page while picking, in the page's own pixels. */
+  marks: Mark[];
   /** undefined while the picture is still being taken; null if it could not be. */
   screenshot: string | null | undefined;
   /** The window as the picture was taken: where each pick is outlined on it. */
@@ -82,11 +83,12 @@ export function FeedbackProvider(props: FeedbackProviderProps) {
   const open = useCallback(
     (o: { about?: FeedbackAbout | null } = {}) => {
       showHow(false);
-      setState({ about: o.about === undefined ? about : o.about, picking: true, again: false, picks: [], screenshot: undefined, shotWindow: null });
+      setState({ about: o.about === undefined ? about : o.about, picking: true, again: false, picks: [], marks: [], screenshot: undefined, shotWindow: null });
     },
     [about],
   );
   const setPicks = useCallback((picks: Picked[]) => setState((s) => (s ? { ...s, picks } : s)), []);
+  const setMarks = useCallback((marks: Mark[]) => setState((s) => (s ? { ...s, marks } : s)), []);
   const close = useCallback(() => setState(null), []);
   // Done or Skip: the sheet, and the picture of the window as it is now, the picks outlined where they are on it.
   const donePicking = useCallback(() => {
@@ -104,7 +106,14 @@ export function FeedbackProvider(props: FeedbackProviderProps) {
       {show && !state?.picking ? <FeedbackTrigger words={words} onClick={() => open()} pointed={how} /> : null}
       {/* Back from the report to pick again, leaving only goes back to it: what was written there waits. */}
       {state?.picking ? (
-        <FeedbackPicker picks={state.picks} again={state.again} pickAt={pickAt} onChange={setPicks} onDone={donePicking} onCancel={state.again ? donePicking : close} />
+        <FeedbackPicker
+          picks={state.picks}
+          marks={state.marks}
+          again={state.again}
+          pickAt={pickAt}
+          onChange={setPicks}
+          onMarks={setMarks}
+          onDone={donePicking} onCancel={state.again ? donePicking : close} />
       ) : null}
       {/* Kept while picking again, hidden, so what was written and drawn waits for it. */}
       {state ? (
@@ -146,13 +155,6 @@ function FeedbackTrigger({ words, onClick, pointed }: { words: FeedbackWords; on
   );
 }
 
-const TOOLS: { tool: MarkTool; words: string }[] = [
-  { tool: 'circle', words: 'Circle' },
-  { tool: 'box', words: 'Box' },
-  { tool: 'arrow', words: 'Arrow' },
-  { tool: 'pen', words: 'Pen' },
-];
-
 function FeedbackSheet({
   props,
   words,
@@ -174,8 +176,6 @@ function FeedbackSheet({
 }) {
   const [body, setBody] = useState('');
   const [includeShot, setIncludeShot] = useState(true);
-  const [tool, setTool] = useState<MarkTool>('circle');
-  const [marks, setMarks] = useState<Mark[]>([]);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState<{ report: FeedbackReport; filed: FeedbackSent | undefined } | null>(null);
@@ -190,6 +190,8 @@ function FeedbackSheet({
   // Each pick where it is on the picture, numbered as picked: null once it was out of the window when it was taken.
   const outlines = initial.shotWindow ? initial.picks.map((p) => outlineIn(p.pick, initial.shotWindow!)) : [];
   const outlined = includeShot && outlines.some(Boolean);
+  // The marks drawn on the page, where they were on it at the picture's scroll.
+  const marks = initial.shotWindow ? initial.marks.map((m) => markInWindow(m, initial.shotWindow!)) : [];
 
   const send = async () => {
     if (!canSend(body, sending)) return;
@@ -218,8 +220,9 @@ function FeedbackSheet({
     }
   };
 
-  // Writing it, with a picture of the screen (taken, or being taken): nearly the whole window, the picture large and
-  // the tools along its top, the words in a column beside it (under it on a phone) (the portal's design study 05, 5A).
+  // Writing it, with a picture of the screen (taken, or being taken): nearly the whole window, the picture large as it
+  // was picked and drawn on, the words in a column beside it (under it on a phone) (the portal's design study 05, 5A).
+  // Pointing is done on the page; the sheet is for words (Jason, 2026-12-19, A: "no, as drawn").
   const large = !sent && initial.screenshot !== null;
   const note = props.note && !sent ? <div className="nsbf-note">{props.note}</div> : null;
 
@@ -233,6 +236,7 @@ function FeedbackSheet({
       onComment={onComment}
       onTakeOut={onTakeOut}
       onPickAgain={onPickAgain}
+      marked={initial.marks.length > 0}
       hasPicture={Boolean(initial.screenshot)}
       includeShot={includeShot}
       onIncludeShot={setIncludeShot}
@@ -248,21 +252,11 @@ function FeedbackSheet({
       <div data-feedback-ui hidden={hidden} className="nsbf nsbf-veil nsbf-veil-large" onClick={onClose}>
         <div role="dialog" aria-modal="true" aria-label="Feedback" className="nsbf-large" onClick={(e) => e.stopPropagation()}>
           <div className="nsbf-large-picture">
-            <div className="nsbf-tools" role="toolbar" aria-label="Mark the picture">
-              {TOOLS.map((t) => (
-                <button key={t.tool} type="button" aria-pressed={tool === t.tool} disabled={!includeShot || !initial.screenshot} onClick={() => setTool(t.tool)} className="nsbf-tool">
-                  {t.words}
-                </button>
-              ))}
-              <button type="button" disabled={!marks.length} onClick={() => setMarks((ms) => ms.slice(0, -1))} className="nsbf-tool">
-                Undo
-              </button>
-            </div>
             <div className="nsbf-picture-area">
               {initial.screenshot === undefined ? (
                 <p className="nsbf-label nsbf-taking">Taking a picture of the screen</p>
               ) : includeShot && initial.screenshot ? (
-                <Annotator src={initial.screenshot} marks={marks} outlines={outlines} tool={tool} onAdd={(m) => setMarks((ms) => [...ms, m])} />
+                <Picture src={initial.screenshot} marks={marks} outlines={outlines} />
               ) : (
                 <p className="nsbf-meta">The picture stays out of it.</p>
               )}
@@ -311,55 +305,17 @@ function FeedbackSheet({
 }
 
 /**
- * The picture of the screen, as large as the window allows, drawn on with the tool chosen: a drag makes a circle, a
- * box or an arrow; the pen follows the pointer. Marks are kept in 0..1 of the picture and drawn in its own proportions,
- * so they land where they were drawn at any size. The picks' numbered outlines lie under them.
+ * The picture of the screen as it will be sent, as large as the window allows: the picks' numbered outlines, the marks
+ * drawn on the page over them, each in 0..1 of the picture and drawn in its own proportions.
  */
-function Annotator({ src, marks, outlines, tool, onAdd }: { src: string; marks: Mark[]; outlines: (Box | null)[]; tool: MarkTool; onAdd: (m: Mark) => void }) {
-  const box = useRef<HTMLDivElement>(null);
-  const start = useRef<Pt | null>(null);
-  const [draft, setDraft] = useState<Mark | null>(null);
+function Picture({ src, marks, outlines }: { src: string; marks: Mark[]; outlines: (Box | null)[] }) {
   const [size, setSize] = useState({ w: 100, h: 100 });
-  const point = (e: React.PointerEvent): Pt => {
-    const r = box.current!.getBoundingClientRect();
-    return { x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) };
-  };
-  const all = draft ? [...marks, draft] : marks;
   return (
-    <div
-      ref={box}
-      className="nsbf-annotator"
-      onPointerDown={(e) => {
-        (e.target as Element).setPointerCapture?.(e.pointerId);
-        const p = point(e);
-        start.current = p;
-        setDraft(tool === 'pen' ? { kind: 'pen', points: [[p.x, p.y]] } : null);
-      }}
-      onPointerMove={(e) => {
-        if (!start.current) return;
-        const p = point(e);
-        if (tool === 'pen') {
-          setDraft((d) => {
-            if (d?.kind !== 'pen') return d;
-            const [lx, ly] = d.points[d.points.length - 1]!;
-            return Math.hypot(p.x - lx, p.y - ly) > 0.002 ? { kind: 'pen', points: [...d.points, [p.x, p.y]] } : d;
-          });
-        } else {
-          setDraft(markFrom(tool, start.current, p));
-        }
-      }}
-      onPointerUp={(e) => {
-        if (!start.current) return;
-        const m = tool === 'pen' ? draft : markFrom(tool, start.current, point(e));
-        start.current = null;
-        setDraft(null);
-        if (m && worthKeeping(m)) onAdd(m);
-      }}
-    >
-      <img src={src} alt="The screen as you saw it" draggable={false} onLoad={(e) => setSize({ w: e.currentTarget.naturalWidth || 100, h: e.currentTarget.naturalHeight || 100 })} />
+    <div className="nsbf-shot">
+      <img src={src} alt="The screen as you saw it, with what you picked and drew" draggable={false} onLoad={(e) => setSize({ w: e.currentTarget.naturalWidth || 100, h: e.currentTarget.naturalHeight || 100 })} />
       <svg viewBox={`0 0 ${size.w} ${size.h}`} preserveAspectRatio="none" aria-hidden="true">
         {outlines.map((o, i) => (o ? <PickOutline key={`pick${i}`} o={o} n={i + 1} w={size.w} h={size.h} /> : null))}
-        {all.map((m, i) => (
+        {marks.map((m, i) => (
           <path
             key={i}
             d={markLines(m, size.w, size.h)

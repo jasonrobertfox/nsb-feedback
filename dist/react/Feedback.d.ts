@@ -8,9 +8,8 @@ import { type FeedbackWords } from './words.ts';
  * software projects can use it"). Pressing the button first lets the reporter pick the parts of the page the report
  * is about, on the page itself, or Skip; then the sheet, which asks one thing, the issue or idea (Jason, 2026-12-18:
  * "Just go right to what's the issue, or what's your idea"), then lists what was picked, each with a comment of its own
- * if the reporter writes one, beside a picture of the window with each pick outlined and numbered, Circle, Box, Arrow
- * and Pen for anything more. A
- * report is filed as a GitHub issue through the app's endpoint (`handleFeedback` on its server; Jason, 2026-12-05:
+ * if the reporter writes one, beside a picture of the window with each pick outlined and numbered and the marks drawn on
+ * the page (the first bar's Circle, Box, Arrow and Pen) burnt in where they were. A report is filed as a GitHub issue through the app's endpoint (`handleFeedback` on its server; Jason, 2026-12-05:
  * "make it part of the feedback package so every app gets it"), or goes wherever the app's own `send` puts it. The layer
  * sits above everything else in the app, so a page that broke can still be reported.
  */

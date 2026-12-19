@@ -47,6 +47,8 @@ export interface WritingColumnProps {
   onComment: (i: number, comment: string) => void;
   onTakeOut: (i: number) => void;
   onPickAgain: () => void;
+  /** Whether anything was drawn on the page. */
+  marked?: boolean;
   /** Whether a picture of the screen was taken (or is being taken), so it can be left out. */
   hasPicture: boolean;
   includeShot: boolean;
@@ -75,7 +77,7 @@ export function WritingColumn(p: WritingColumnProps) {
         placeholder={p.words.placeholder}
         className="nsbf-words"
       />
-      <PickedList picks={p.picks} onTakeOut={p.onTakeOut} onComment={p.onComment} onPickAgain={p.onPickAgain} />
+      <PickedList picks={p.picks} marked={p.marked ?? false} onTakeOut={p.onTakeOut} onComment={p.onComment} onPickAgain={p.onPickAgain} />
       {p.hasPicture ? (
         <label className="nsbf-label nsbf-include">
           <input type="checkbox" checked={p.includeShot} onChange={(e) => p.onIncludeShot(e.target.checked)} />
@@ -98,16 +100,18 @@ export function WritingColumn(p: WritingColumnProps) {
 
 /**
  * What was picked, numbered as on the picture, each with a comment of its own if the reporter writes one (Jason,
- * 2026-12-04: "i should be able to add commentary to the eliments i picked"), each taken out by itself; Pick another
- * goes back to the page.
+ * 2026-12-04: "i should be able to add commentary to the eliments i picked"), each taken out by itself; Pick or draw more
+ * goes back to the page, the one place to point (Jason, 2026-12-19, A: the picture as drawn).
  */
 function PickedList({
   picks,
+  marked,
   onTakeOut,
   onComment,
   onPickAgain,
 }: {
   picks: Picked[];
+  marked: boolean;
   onTakeOut: (i: number) => void;
   onComment: (i: number, comment: string) => void;
   onPickAgain: () => void;
@@ -143,7 +147,7 @@ function PickedList({
         </>
       ) : null}
       <button type="button" className="nsbf-link nsbf-pick-again" onClick={onPickAgain}>
-        {picks.length ? 'Pick another' : 'Pick on the page'}
+        {picks.length || marked ? 'Pick or draw more' : 'Pick or draw on the page'}
       </button>
     </div>
   );

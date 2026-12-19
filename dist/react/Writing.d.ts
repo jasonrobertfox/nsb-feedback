@@ -30,6 +30,8 @@ export interface WritingColumnProps {
     onComment: (i: number, comment: string) => void;
     onTakeOut: (i: number) => void;
     onPickAgain: () => void;
+    /** Whether anything was drawn on the page. */
+    marked?: boolean;
     /** Whether a picture of the screen was taken (or is being taken), so it can be left out. */
     hasPicture: boolean;
     includeShot: boolean;

@@ -27,7 +27,7 @@ const pick = (words: string, comment?: string): Picked => ({
 });
 
 const noop = () => {};
-const column = (picks: Picked[], body = '') =>
+const column = (picks: Picked[], body = '', marked = false) =>
   renderToStaticMarkup(
     <WritingColumn
       words={DEFAULT_WORDS}
@@ -38,6 +38,7 @@ const column = (picks: Picked[], body = '') =>
       onComment={noop}
       onTakeOut={noop}
       onPickAgain={noop}
+      marked={marked}
       hasPicture
       includeShot
       onIncludeShot={noop}
@@ -102,5 +103,12 @@ describe('the report a sheet sends', () => {
     expect(r.picks[0]).not.toHaveProperty('comment');
     expect(r.picks[1]!.comment).toBe('Greyed out');
     expect(r).not.toHaveProperty('issueType');
+  });
+
+  it('goes back to the page to pick or draw more, the only place to point (Jason, 2026-12-19, A: the picture as drawn)', () => {
+    expect(column([])).toContain('>Pick or draw on the page</button>');
+    expect(column([pick('Save')])).toContain('>Pick or draw more</button>');
+    expect(column([], '', true)).toContain('>Pick or draw more</button>');
+    expect(column([pick('Save')])).not.toContain('Pick another');
   });
 });

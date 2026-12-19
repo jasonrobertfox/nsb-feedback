@@ -14,6 +14,13 @@ or feature ... and then you can optionally add comments to the things you select
   passing them gets a type error to remove them. `sentWords` names no kind ("Filed on GitHub as issue #3.").
 - `open({ about })`: `issueType` is gone from it.
 - `WritingColumn` and `canSend` are exported, for an app's help to show the sheet's column itself.
+- The tools are in the first bar, Select first (Jason, 2026-12-18: "i want the drawing tools as part of the initial
+  menu, selection being the first thing, make it very easy and prominent and generalizable to all the applications that
+  use it"): **Select**, **Circle**, **Box**, **Arrow**, **Pen**, then **Undo**, each a picture and a word, a row of
+  their own at the foot on a phone. A mark is drawn on the page itself, kept in the page's pixels as it scrolls, and
+  burnt into the picture taken at Done; the bar's words change with the tool, and counts "1 picked · 1 drawn".
+- The sheet shows the picture as picked and drawn, with no tools of its own (Jason, 2026-12-19, A): pointing is done on
+  the page, and **Pick or draw more** goes back to it.
 - On a phone the picture keeps its share of the sheet on top (at least 9rem, 38%) and the words scroll under it, where
   a long column used to squeeze the picture out.
 
