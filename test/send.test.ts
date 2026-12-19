@@ -104,8 +104,8 @@ describe('what the provider does with a report', () => {
 
 describe('the sheet’s words once sent', () => {
   it('names the issue by its number and address, and where the server kept it', () => {
-    expect(DEFAULT_WORDS.sent(report(), { issue: ISSUE })).toBe('Bug filed on GitHub as issue #12 (https://github.com/owner/test-app/issues/12).');
-    expect(DEFAULT_WORDS.sent(report({ issueType: 'feature' }), { issue: { number: 3, url: null }, kept: 'Its folder: f.' })).toBe('Feature request filed on GitHub as issue #3. Its folder: f.');
+    expect(DEFAULT_WORDS.sent(report(), { issue: ISSUE })).toBe('Filed on GitHub as issue #12 (https://github.com/owner/test-app/issues/12).');
+    expect(DEFAULT_WORDS.sent(report(), { issue: { number: 3, url: null }, kept: 'Its folder: f.' })).toBe('Filed on GitHub as issue #3. Its folder: f.');
   });
 
   it('says it was not filed and why, and where it is kept', () => {
@@ -115,7 +115,13 @@ describe('the sheet’s words once sent', () => {
   });
 
   it('an app’s own send: as before', () => {
-    expect(DEFAULT_WORDS.sent(report())).toBe('Bug sent. Thank you.');
+    expect(DEFAULT_WORDS.sent(report())).toBe('Sent. Thank you.');
+  });
+
+  it('asks one thing, for an issue or an idea alike, and names no kind', () => {
+    expect(DEFAULT_WORDS.heading).toBe('What’s the issue or idea?');
+    expect(DEFAULT_WORDS.placeholder).toBe('What isn’t right, or what should it do? The first line becomes the title.');
+    expect(Object.keys(DEFAULT_WORDS).sort()).toEqual(['heading', 'placeholder', 'pointer', 'sent', 'trigger']);
   });
 
   it('never in the first person, never with an exclamation', () => {
