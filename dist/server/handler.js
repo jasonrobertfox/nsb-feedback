@@ -30,12 +30,11 @@ const MAX_ATTACHMENT_CHARS = 2_000_000;
 export const LABELS = {
     feedback: { color: '5b6059', description: 'Filed from the app’s feedback button' },
     bug: { color: 'd73a4a', description: 'Something is not working right' },
-    feature: { color: '0e8a16', description: 'Something the app should do' },
 };
+/** Every report filed is feedback and a bug: a report has no kind. */
+export const ISSUE_LABELS = ['feedback', 'bug'];
 const isObject = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
 const MB = (n) => `${(n / (1024 * 1024)).toFixed(1)} MB`;
-/** Words for what a report is. */
-export const typeWords = (t) => (t === 'feature' ? 'Feature request' : 'Bug');
 function words(v, max, what) {
     if (v === undefined || v === null)
         return '';
@@ -77,7 +76,7 @@ function checkAttachments(v) {
     });
 }
 /**
- * A report as it arrives, checked before anything is kept of it: its words there, a bug or a feature request, the picks
+ * A report as it arrives, checked before anything is kept of it: its words there (a kind an older client sends is let go), the picks
  * as checkPicks reads them, a picture that is a JPEG, attachments with file names. A FeedbackInputError says what was
  * wrong, in words.
  */
@@ -86,10 +85,7 @@ export function checkReport(raw) {
         throw new FeedbackInputError('The request carries no report.');
     const body = words(raw.body, 20_000, 'words').trim();
     if (!body)
-        throw new FeedbackInputError('The report has no words: what went wrong, or what the app should do.');
-    const t = raw.issueType ?? 'bug';
-    if (t !== 'bug' && t !== 'feature')
-        throw new FeedbackInputError('A report is a bug or a feature request.');
+        throw new FeedbackInputError('The report has no words: the issue or idea.');
     const context = isObject(raw.context) ? raw.context : {};
     if (raw.where !== undefined && raw.where !== null && !isObject(raw.where))
         throw new FeedbackInputError('Where the report was made must be plain JSON.');
@@ -97,7 +93,6 @@ export function checkReport(raw) {
     if (s !== undefined && s !== null && (typeof s !== 'string' || !JPEG.test(s)))
         throw new FeedbackInputError('The picture must be a JPEG.');
     return {
-        issueType: t,
         body,
         about: checkAbout(raw.about),
         screen: words(raw.screen, 2000, 'screen'),
@@ -150,7 +145,6 @@ export function feedbackOptionsFromEnv(env, app = {}) {
  */
 export function issueFor(r, kept = {}) {
     const facts = [
-        ['Type', typeWords(r.issueType)],
         ['Build', r.context.build],
         ['Screen', r.screen],
         ['Viewport', r.context.viewport],
@@ -173,7 +167,7 @@ export function issueFor(r, kept = {}) {
             annotated: r.annotated,
             link,
         }),
-        labels: ['feedback', r.issueType],
+        labels: [...ISSUE_LABELS],
     };
 }
 // ---------------------------------------------------------------------------
@@ -218,7 +212,7 @@ async function fileChecked(r, o, now) {
             return { ok: false, status: 429, message: `${recent} reports were filed in the last hour, the most taken in an hour. Try again later.` };
         const made = labelsMade.get(o) ?? new Set();
         labelsMade.set(o, made);
-        for (const name of ['feedback', r.issueType]) {
+        for (const name of ISSUE_LABELS) {
             if (made.has(`${repo}#${name}`))
                 continue;
             await gh.ensureLabel({ name, ...(LABELS[name] ?? { color: 'ededed', description: '' }) });
@@ -245,7 +239,7 @@ async function fileChecked(r, o, now) {
 /**
  * A report, checked, filed as an issue: the picture and every attachment on the side branch
  * (feedback/<year>/<month>/<id>.jpg and feedback/<year>/<month>/<id>/<name>), then the issue linking them, labelled
- * feedback and bug or feature. Never throws: a refusal comes back in words, with the status to answer.
+ * feedback and bug. Never throws: a refusal comes back in words, with the status to answer.
  */
 export async function fileFeedback(raw, o, at = {}) {
     let r;

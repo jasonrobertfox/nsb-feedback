@@ -2,12 +2,13 @@ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-run
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { captureScreen } from "../core/capture.js";
 import { markFrom, markLines, worthKeeping } from "../core/marks.js";
-import { outlineIn, pickName, windowNow } from "../core/pick.js";
+import { outlineIn, windowNow } from "../core/pick.js";
 import { BENGARA, burnIn, dotRadius } from "../core/picture.js";
 import { deliverReport } from "../core/send.js";
 import { FeedbackContext } from "./context.js";
 import { FeedbackPicker } from "./Picker.js";
 import { DEFAULT_WORDS } from "./words.js";
+import { canSend, reportFrom, WritingColumn } from "./Writing.js";
 export function FeedbackProvider(props) {
     const { children, show = true, pickAt } = props;
     const words = useMemo(() => ({ ...DEFAULT_WORDS, ...props.words }), [props.words]);
@@ -18,7 +19,7 @@ export function FeedbackProvider(props) {
     // picker and the sheet mark themselves data-feedback-ui, so neither appears in the picture).
     const open = useCallback((o = {}) => {
         showHow(false);
-        setState({ about: o.about === undefined ? about : o.about, issueType: o.issueType ?? null, picking: true, again: false, picks: [], screenshot: undefined, shotWindow: null });
+        setState({ about: o.about === undefined ? about : o.about, picking: true, again: false, picks: [], screenshot: undefined, shotWindow: null });
     }, [about]);
     const setPicks = useCallback((picks) => setState((s) => (s ? { ...s, picks } : s)), []);
     const close = useCallback(() => setState(null), []);
@@ -46,7 +47,6 @@ const TOOLS = [
     { tool: 'pen', words: 'Pen' },
 ];
 function FeedbackSheet({ props, words, initial, hidden, onClose, onPickAgain, onTakeOut, onComment, }) {
-    const [issueType, setIssueType] = useState(initial.issueType);
     const [body, setBody] = useState('');
     const [includeShot, setIncludeShot] = useState(true);
     const [tool, setTool] = useState('circle');
@@ -54,7 +54,6 @@ function FeedbackSheet({ props, words, initial, hidden, onClose, onPickAgain, on
     const [sending, setSending] = useState(false);
     const [error, setError] = useState(null);
     const [sent, setSent] = useState(null);
-    const heading = !issueType ? 'What is it?' : issueType === 'feature' ? words.feature : words.bug;
     useEffect(() => {
         if (hidden)
             return;
@@ -66,25 +65,23 @@ function FeedbackSheet({ props, words, initial, hidden, onClose, onPickAgain, on
     const outlines = initial.shotWindow ? initial.picks.map((p) => outlineIn(p.pick, initial.shotWindow)) : [];
     const outlined = includeShot && outlines.some(Boolean);
     const send = async () => {
-        if (!issueType || !body.trim())
+        if (!canSend(body, sending))
             return;
         setSending(true);
         setError(null);
         try {
             const screenshot = includeShot && initial.screenshot ? await burnIn(initial.screenshot, marks, outlines) : null;
-            const report = {
-                issueType,
-                body: body.trim(),
+            const report = reportFrom({
+                body,
                 about: initial.about,
+                picks: initial.picks,
                 screen: `${window.location.pathname}${window.location.hash}`,
                 context: { userAgent: navigator.userAgent.slice(0, 300), viewport: `${window.innerWidth}x${window.innerHeight}`, build: props.build ?? 'dev' },
                 where: props.where?.() ?? {},
-                // A comment left blank goes as none.
-                picks: initial.picks.map(({ pick: { comment, ...p } }) => (comment?.trim() ? { ...p, comment: comment.trim() } : p)),
                 screenshot,
                 annotated: includeShot && (marks.length > 0 || outlined),
                 attachments: (await props.attachments?.()) ?? [],
-            };
+            });
             const filed = await deliverReport(report, { send: props.send, endpoint: props.endpoint, headers: props.headers, onUnsent: props.onUnsent });
             setSent({ report, filed });
             props.onSent?.(report, filed);
@@ -98,13 +95,13 @@ function FeedbackSheet({ props, words, initial, hidden, onClose, onPickAgain, on
     };
     // Writing it, with a picture of the screen (taken, or being taken): nearly the whole window, the picture large and
     // the tools along its top, the words in a column beside it (under it on a phone) (the portal's design study 05, 5A).
-    const large = Boolean(issueType) && !sent && initial.screenshot !== null;
+    const large = !sent && initial.screenshot !== null;
     const note = props.note && !sent ? _jsx("div", { className: "nsbf-note", children: props.note }) : null;
-    const writing = (_jsxs("div", { children: [_jsx(PickedList, { picks: initial.picks, onTakeOut: onTakeOut, onComment: onComment, onPickAgain: onPickAgain }), initial.about ? (_jsxs("p", { className: "nsbf-about", children: ["About ", _jsx("span", { className: "nsbf-about-label", children: initial.about.label })] })) : null, _jsx("textarea", { autoFocus: true, rows: large ? 8 : 4, value: body, onChange: (e) => setBody(e.target.value), placeholder: issueType === 'feature' ? 'What should it do, and why? The first line becomes the title.' : 'What happened, and what did you expect?', className: "nsbf-words" }), initial.screenshot ? (_jsxs("label", { className: "nsbf-label nsbf-include", children: [_jsx("input", { type: "checkbox", checked: includeShot, onChange: (e) => setIncludeShot(e.target.checked) }), "Include the picture of the screen"] })) : null, error ? (_jsx("p", { role: "alert", className: "nsbf-error", children: error })) : null, _jsxs("div", { className: "nsbf-actions", children: [_jsx("button", { type: "button", className: "nsbf-btn nsbf-btn-primary", onClick: send, disabled: sending || !body.trim(), children: sending ? 'Working…' : 'Send' }), _jsx("button", { type: "button", className: "nsbf-btn nsbf-btn-quiet", onClick: () => setIssueType(null), children: "Back" })] })] }));
+    const writing = (_jsx(WritingColumn, { words: words, picks: initial.picks, about: initial.about, body: body, onBody: setBody, onComment: onComment, onTakeOut: onTakeOut, onPickAgain: onPickAgain, hasPicture: Boolean(initial.screenshot), includeShot: includeShot, onIncludeShot: setIncludeShot, sending: sending, error: error, onSend: send, large: large }));
     if (large) {
-        return (_jsx("div", { "data-feedback-ui": true, hidden: hidden, className: "nsbf nsbf-veil nsbf-veil-large", onClick: onClose, children: _jsxs("div", { role: "dialog", "aria-modal": "true", "aria-label": "Feedback", className: "nsbf-large", onClick: (e) => e.stopPropagation(), children: [_jsxs("div", { className: "nsbf-large-picture", children: [_jsxs("div", { className: "nsbf-tools", role: "toolbar", "aria-label": "Mark the picture", children: [TOOLS.map((t) => (_jsx("button", { type: "button", "aria-pressed": tool === t.tool, disabled: !includeShot || !initial.screenshot, onClick: () => setTool(t.tool), className: "nsbf-tool", children: t.words }, t.tool))), _jsx("button", { type: "button", disabled: !marks.length, onClick: () => setMarks((ms) => ms.slice(0, -1)), className: "nsbf-tool", children: "Undo" })] }), _jsx("div", { className: "nsbf-picture-area", children: initial.screenshot === undefined ? (_jsx("p", { className: "nsbf-label nsbf-taking", children: "Taking a picture of the screen" })) : includeShot && initial.screenshot ? (_jsx(Annotator, { src: initial.screenshot, marks: marks, outlines: outlines, tool: tool, onAdd: (m) => setMarks((ms) => [...ms, m]) })) : (_jsx("p", { className: "nsbf-meta", children: "The picture stays out of it." })) })] }), _jsxs("div", { className: "nsbf-large-column", children: [_jsxs("div", { className: "nsbf-head", children: [_jsx("span", { className: "nsbf-label", children: heading }), _jsx("button", { type: "button", className: "nsbf-btn nsbf-btn-quiet", onClick: onClose, children: "Close" })] }), note, writing] })] }) }));
+        return (_jsx("div", { "data-feedback-ui": true, hidden: hidden, className: "nsbf nsbf-veil nsbf-veil-large", onClick: onClose, children: _jsxs("div", { role: "dialog", "aria-modal": "true", "aria-label": "Feedback", className: "nsbf-large", onClick: (e) => e.stopPropagation(), children: [_jsxs("div", { className: "nsbf-large-picture", children: [_jsxs("div", { className: "nsbf-tools", role: "toolbar", "aria-label": "Mark the picture", children: [TOOLS.map((t) => (_jsx("button", { type: "button", "aria-pressed": tool === t.tool, disabled: !includeShot || !initial.screenshot, onClick: () => setTool(t.tool), className: "nsbf-tool", children: t.words }, t.tool))), _jsx("button", { type: "button", disabled: !marks.length, onClick: () => setMarks((ms) => ms.slice(0, -1)), className: "nsbf-tool", children: "Undo" })] }), _jsx("div", { className: "nsbf-picture-area", children: initial.screenshot === undefined ? (_jsx("p", { className: "nsbf-label nsbf-taking", children: "Taking a picture of the screen" })) : includeShot && initial.screenshot ? (_jsx(Annotator, { src: initial.screenshot, marks: marks, outlines: outlines, tool: tool, onAdd: (m) => setMarks((ms) => [...ms, m]) })) : (_jsx("p", { className: "nsbf-meta", children: "The picture stays out of it." })) })] }), _jsxs("div", { className: "nsbf-large-column", children: [_jsxs("div", { className: "nsbf-head", children: [_jsx("span", { className: "nsbf-label", children: words.heading }), _jsx("button", { type: "button", className: "nsbf-btn nsbf-btn-quiet", onClick: onClose, children: "Close" })] }), note, writing] })] }) }));
     }
-    return (_jsx("div", { "data-feedback-ui": true, hidden: hidden, className: "nsbf nsbf-veil nsbf-veil-small", onClick: onClose, children: _jsxs("div", { role: "dialog", "aria-modal": "true", "aria-label": "Feedback", className: "nsbf-small", onClick: (e) => e.stopPropagation(), children: [_jsxs("div", { className: "nsbf-head", children: [_jsx("span", { className: "nsbf-label", children: sent ? (sent.filed?.notFiled ? 'Not filed' : 'Sent') : heading }), _jsx("button", { type: "button", className: "nsbf-btn nsbf-btn-quiet", onClick: onClose, children: "Close" })] }), note, sent ? (_jsxs("div", { children: [_jsx("p", { className: "nsbf-sent", children: words.sent(sent.report, sent.filed) }), _jsx("div", { className: "nsbf-sent-done", children: _jsx("button", { type: "button", className: "nsbf-btn nsbf-btn-primary", onClick: onClose, children: "Done" }) })] })) : !issueType ? (_jsxs("div", { className: "nsbf-choices", children: [_jsxs("button", { type: "button", onClick: () => setIssueType('bug'), className: "nsbf-choice", children: [_jsx("span", { className: "nsbf-choice-words", children: words.bug }), _jsx("span", { className: "nsbf-choice-hint", children: words.bugHint })] }), _jsxs("button", { type: "button", onClick: () => setIssueType('feature'), className: "nsbf-choice", children: [_jsx("span", { className: "nsbf-choice-words", children: words.feature }), _jsx("span", { className: "nsbf-choice-hint", children: words.featureHint })] })] })) : (writing)] }) }));
+    return (_jsx("div", { "data-feedback-ui": true, hidden: hidden, className: "nsbf nsbf-veil nsbf-veil-small", onClick: onClose, children: _jsxs("div", { role: "dialog", "aria-modal": "true", "aria-label": "Feedback", className: "nsbf-small", onClick: (e) => e.stopPropagation(), children: [_jsxs("div", { className: "nsbf-head", children: [_jsx("span", { className: "nsbf-label", children: sent ? (sent.filed?.notFiled ? 'Not filed' : 'Sent') : words.heading }), _jsx("button", { type: "button", className: "nsbf-btn nsbf-btn-quiet", onClick: onClose, children: "Close" })] }), note, sent ? (_jsxs("div", { children: [_jsx("p", { className: "nsbf-sent", children: words.sent(sent.report, sent.filed) }), _jsx("div", { className: "nsbf-sent-done", children: _jsx("button", { type: "button", className: "nsbf-btn nsbf-btn-primary", onClick: onClose, children: "Done" }) })] })) : (writing)] }) }));
 }
 /**
  * The picture of the screen, as large as the window allows, drawn on with the tool chosen: a drag makes a circle, a
@@ -157,11 +154,4 @@ function Annotator({ src, marks, outlines, tool, onAdd }) {
 function PickOutline({ o, n, w, h }) {
     const r = dotRadius(w);
     return (_jsxs("g", { children: [_jsx("rect", { x: o.x * w, y: o.y * h, width: o.w * w, height: o.h * h, fill: "rgba(153,79,66,.08)", stroke: BENGARA, strokeWidth: 2, vectorEffect: "non-scaling-stroke" }), _jsx("circle", { cx: o.x * w, cy: o.y * h, r: r, fill: BENGARA }), _jsx("text", { x: o.x * w, y: o.y * h, fill: "#fff", fontSize: r * 1.15, fontFamily: "'DM Mono', monospace", textAnchor: "middle", dominantBaseline: "central", children: n })] }));
-}
-/**
- * What was picked, numbered as on the picture, each with a comment of its own (Jason, 2026-12-04: "i should be able to
- * add commentary to the eliments i picked"), each taken out by itself; Pick another goes back to the page.
- */
-function PickedList({ picks, onTakeOut, onComment, onPickAgain, }) {
-    return (_jsxs("div", { className: "nsbf-picked", children: [picks.length ? (_jsxs(_Fragment, { children: [_jsx("p", { className: "nsbf-label nsbf-picked-head", children: "Picked" }), _jsx("ul", { className: "nsbf-picked-list", children: picks.map((p, i) => (_jsxs("li", { className: "nsbf-picked-row", children: [_jsx("span", { className: "nsbf-num nsbf-dot", children: i + 1 }), _jsxs("span", { className: "nsbf-picked-name", children: [pickName(p.pick), _jsx("span", { className: "nsbf-picked-where", children: [p.pick.under, p.pick.drawnBy[0]].filter(Boolean).join(' · ') || p.pick.what })] }), _jsx("button", { type: "button", className: "nsbf-link nsbf-picked-out", onClick: () => onTakeOut(i), children: "Take out" }), _jsx("textarea", { rows: 1, "aria-label": `Your comment on ${i + 1}`, value: p.pick.comment ?? '', onChange: (e) => onComment(i, e.target.value), maxLength: 2000, placeholder: "What about this one?", className: "nsbf-picked-comment" })] }, i))) })] })) : null, _jsx("button", { type: "button", className: "nsbf-link nsbf-pick-again", onClick: onPickAgain, children: picks.length ? 'Pick another' : 'Pick on the page' })] }));
 }

@@ -1,4 +1,4 @@
-import type { FeedbackReport, IssueType } from '../core/report.ts';
+import type { FeedbackReport } from '../core/report.ts';
 /**
  * Every report a GitHub issue on the repository the app is attached to (Jason, 2026-12-05: "The feed back engine should
  * always be logging bugs as GitHub issues for whatever repository it is attached to"; "make it part of the feedback
@@ -27,6 +27,8 @@ export declare const LABELS: Record<string, {
     color: string;
     description: string;
 }>;
+/** Every report filed is feedback and a bug: a report has no kind. */
+export declare const ISSUE_LABELS: readonly ["feedback", "bug"];
 /** What filing came to: the issue, or why not and the status a server answers with. */
 export type FileResult = {
     ok: true;
@@ -64,10 +66,8 @@ export interface FeedbackServerOptions {
      */
     kept?: (report: FeedbackReport, filed: FileResult) => Record<string, unknown> | void | Promise<Record<string, unknown> | void>;
 }
-/** Words for what a report is. */
-export declare const typeWords: (t: IssueType) => "Feature request" | "Bug";
 /**
- * A report as it arrives, checked before anything is kept of it: its words there, a bug or a feature request, the picks
+ * A report as it arrives, checked before anything is kept of it: its words there (a kind an older client sends is let go), the picks
  * as checkPicks reads them, a picture that is a JPEG, attachments with file names. A FeedbackInputError says what was
  * wrong, in words.
  */
@@ -109,7 +109,7 @@ export declare function reportId(now: Date, random?: () => number): string;
 /**
  * A report, checked, filed as an issue: the picture and every attachment on the side branch
  * (feedback/<year>/<month>/<id>.jpg and feedback/<year>/<month>/<id>/<name>), then the issue linking them, labelled
- * feedback and bug or feature. Never throws: a refusal comes back in words, with the status to answer.
+ * feedback and bug. Never throws: a refusal comes back in words, with the status to answer.
  */
 export declare function fileFeedback(raw: unknown, o: FeedbackServerOptions, at?: {
     now?: Date;

@@ -1,9 +1,10 @@
 /**
- * A report as every app sends it: a bug or a feature request, in the reporter's words, with the parts of the page they
- * picked, a picture of the screen marked up, and whatever the app adds about where it was. The app's store decides
- * where it goes (its API, a folder on a dev server, a download, a GitHub issue); nothing here assumes one.
+ * A report as every app sends it: the issue or idea in the reporter's words, with the parts of the page they picked
+ * (each with a comment if they wrote one), a picture of the screen marked up, and whatever the app adds about where it
+ * was. A report has no kind (Jason, 2026-12-18: "i only ever use bug and its too confusing to have bug or feature"):
+ * filed as an issue it is a bug. The app's store decides where it goes (its API, a folder on a dev server, a download,
+ * a GitHub issue); nothing here assumes one.
  */
-export type IssueType = 'bug' | 'feature';
 /**
  * A part of the page the reporter picked before writing (Jason, 2026-12-04: "some sort of dom/canvas style selector
  * tool so that i can directly select the offending part of the page"): the element as the page knew it at the click,
@@ -71,7 +72,6 @@ export interface FeedbackAbout {
     label: string;
 }
 export interface FeedbackReport {
-    issueType: IssueType;
     /** The reporter's words; the first line is the title. */
     body: string;
     about: FeedbackAbout | null;
