@@ -9,7 +9,6 @@ import { DEFAULT_WORDS } from '../src/react/words.ts';
  */
 
 const report = (over: Partial<FeedbackReport> = {}): FeedbackReport => ({
-  issueType: 'bug',
   body: 'Test: a thing',
   about: null,
   screen: '/',
