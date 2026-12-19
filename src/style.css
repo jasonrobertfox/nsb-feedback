@@ -296,7 +296,7 @@
   color: var(--_dark-3);
 }
 
-/* The sheet: small (choosing, sent), and large (writing, the picture beside) */
+/* The sheet: small (writing with no picture, sent), and large (writing, the picture beside) */
 .nsbf-veil {
   position: fixed;
   inset: 0;
@@ -477,34 +477,6 @@
 .nsbf-sent-done {
   margin-top: 1.5rem;
 }
-.nsbf-choices {
-  border-top: 1px solid var(--_rule);
-  border-bottom: 1px solid var(--_rule);
-}
-.nsbf-choice {
-  display: block;
-  width: 100%;
-  padding: 1rem 0.25rem;
-  text-align: left;
-  transition: background-color 120ms;
-}
-.nsbf-choice + .nsbf-choice {
-  border-top: 1px solid var(--_rule);
-}
-.nsbf-choice:hover {
-  background: var(--_inset);
-}
-.nsbf-choice-words {
-  display: block;
-  font-size: 1.125rem;
-  line-height: 1.75rem;
-}
-.nsbf-choice-hint {
-  display: block;
-  font-size: 0.875rem;
-  line-height: 1.25rem;
-  color: var(--_ink-3);
-}
 
 /* The picture, drawn on */
 .nsbf-annotator {
@@ -533,7 +505,10 @@
   height: 100%;
 }
 
-/* What was picked, each with a comment of its own */
+/* What was picked, each with a comment of its own, under the one field */
+.nsbf-words + .nsbf-picked {
+  margin-top: 1rem;
+}
 .nsbf-picked {
   margin-bottom: 1rem;
 }
